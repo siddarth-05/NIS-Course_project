@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Flow detail — APT Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/rtids.css') }}">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body class="rtids-body rtids-detail">
+<script>
+(function () {
+  var t = localStorage.getItem('rtids-theme');
+  if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<div class="rtids-wrap">
+    <a class="rtids-back" href="{{ url_for('index') }}">← Back to live flows</a>
+
+    <header class="rtids-header">
+        <div class="rtids-title-block">
+            <h1>Flow detail</h1>
+            <p class="subtitle">Random Forest (LIME) and autoencoder reconstruction for this flow.</p>
+        </div>
+    </header>
+
+    <section class="rtids-panel">
+        <h2>Risk (RF)</h2>
+        <div>{{ risk|safe }}</div>
+    </section>
+
+    {% if exp %}
+    <section class="rtids-panel" style="margin-top: 1rem;">
+        <h2>LIME — Random Forest (top features)</h2>
+        <div class="lime">{{ exp|safe }}</div>
+    </section>
+    {% endif %}
+
+    <section class="rtids-panel" style="margin-top: 1rem;">
+        <h2>Autoencoder — reconstruction error by feature</h2>
+        {{ ae_plot|safe }}
+    </section>
+
+    <section class="rtids-panel" style="margin-top: 1rem;">
+        <h2>Feature table</h2>
+        <div class="rtids-table-wrap">
+            <table>
+                {% for table in tables %}
+                <tr><td>{{ table|safe }}</td></tr>
+                {% endfor %}
+            </table>
+        </div>
+    </section>
+</div>
+</body>
+</html>

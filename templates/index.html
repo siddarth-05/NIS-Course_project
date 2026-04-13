@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>APT Detection — Live flows</title>
+    <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='css/rtids.css') }}">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.4.1/socket.io.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.min.js"></script>
+    <script src="{{ url_for('static', filename='js/application.js') }}" defer></script>
+</head>
+<body class="rtids-body">
+<script>
+(function () {
+  var t = localStorage.getItem('rtids-theme');
+  if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<div class="rtids-wrap">
+    <header class="rtids-header">
+        <div class="rtids-title-block">
+            <h1>APT Detection System</h1>
+            <p class="subtitle">Live flow capture, classification, and real-time performance evaluation.</p>
+        </div>
+        <div class="rtids-actions">
+            <button type="button" class="rtids-btn" id="theme-toggle" aria-label="Toggle dark mode">Dark mode</button>
+        </div>
+    </header>
+
+    <!-- Tab Navigation -->
+    <nav class="rtids-tabs">
+        <button class="tab-button active" data-tab="tab-live">Live Traffic</button>
+        <button class="tab-button" data-tab="tab-perf">Model Performance</button>
+        <button class="tab-button" data-tab="tab-config">Settings & Info</button>
+    </nav>
+
+    <div class="tab-content">
+        <!-- TAB 1: LIVE TRAFFIC -->
+        <div id="tab-live" class="tab-pane active">
+            <div class="rtids-grid rtids-grid-hero" style="grid-template-columns: 1fr;">
+                <section class="rtids-panel">
+                    <h2>Session metrics</h2>
+                    <div class="rtids-metrics" id="metrics-row">
+                        <div class="rtids-metric">
+                            <div class="label">Total flows</div>
+                            <div class="value" id="metric-total">0</div>
+                        </div>
+                        <div class="rtids-metric">
+                            <div class="label">Benign</div>
+                            <div class="value" id="metric-benign" style="color: var(--ok);">0</div>
+                        </div>
+                        <div class="rtids-metric">
+                            <div class="label">Attacks Detect</div>
+                            <div class="value" id="metric-alerts" style="color: var(--warn);">0</div>
+                        </div>
+                        <div class="rtids-metric">
+                            <div class="label">Last confidence</div>
+                            <div class="value" id="metric-conf">&mdash;</div>
+                            <div class="hint" id="metric-label">Waiting for traffic...</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <section class="rtids-panel" style="margin-top: 1.5rem;">
+                <h2>Source IPs (flow count)</h2>
+                <div class="rtids-chart-wrap" style="height: 250px;">
+                    <canvas id="myChart" aria-label="Bar chart of flows per source IP"></canvas>
+                </div>
+            </section>
+
+            <section class="rtids-panel" style="margin-top: 1.5rem;">
+                <h2>Recent flows</h2>
+                <div class="rtids-table-wrap">
+                    <table class="display compact" id="flow-table">
+                        <thead>
+                        <tr>
+                            <th>Flow ID</th>
+                            <th>Src IP</th>
+                            <th>Src Port</th>
+                            <th>Dst IP</th>
+                            <th>Dst Port</th>
+                            <th>Protocol</th>
+                            <th>Flow start</th>
+                            <th>Flow last</th>
+                            <th>App</th>
+                            <th>PID</th>
+                            <th>Prediction</th>
+                            <th>Prob</th>
+                            <th>Risk</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody id="details"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB 2: MODEL PERFORMANCE -->
+        <div id="tab-perf" class="tab-pane">
+            <div class="rtids-grid rtids-grid-2">
+                <section class="rtids-panel">
+                    <h2>Live Confusion Matrix</h2>
+                    <p class="rtids-footnote">Real-time breakdown estimating ground truth based on test environment context.</p>
+                    <div class="matrix-grid">
+                        <div class="matrix-cell t-pos">
+                            <span class="matrix-label">True Positives</span>
+                            <span class="matrix-value" id="cm-tp">0</span>
+                        </div>
+                        <div class="matrix-cell f-pos">
+                            <span class="matrix-label">False Positives</span>
+                            <span class="matrix-value" id="cm-fp">0</span>
+                        </div>
+                        <div class="matrix-cell f-neg">
+                            <span class="matrix-label">False Negatives</span>
+                            <span class="matrix-value" id="cm-fn">0</span>
+                        </div>
+                        <div class="matrix-cell t-neg">
+                            <span class="matrix-label">True Negatives</span>
+                            <span class="matrix-value" id="cm-tn">0</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="rtids-panel">
+                    <h2>Performance Scores</h2>
+                    <p class="rtids-footnote">KPIs calculated dynamically as traffic processes.</p>
+                    <div class="rtids-metrics" style="grid-template-columns: 1fr; gap: 1rem; margin-top: 1rem;">
+                        <div class="rtids-metric">
+                            <div class="label">Overall Accuracy</div>
+                            <div class="value" id="metric-acc">&mdash;</div>
+                        </div>
+                        <div class="rtids-metric">
+                            <div class="label">Precision (FP Rate)</div>
+                            <div class="value" id="metric-prec">&mdash;</div>
+                        </div>
+                        <div class="rtids-metric">
+                            <div class="label">Recall (Miss Rate)</div>
+                            <div class="value" id="metric-rec">&mdash;</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- TAB 3: CONFIGURATION -->
+        <div id="tab-config" class="tab-pane">
+            <section class="rtids-panel">
+                <span class="rtids-badge">Model Info</span>
+                <h2>Random Forest Classifier</h2>
+                <p>The system utilizes an offline-trained Random Forest model built using the CICIDS dataset structure. It analyzes 39 distinct statistical features per flow.</p>
+                <div class="rtids-model-stats" style="max-width: 500px; margin-top: 1rem;">
+                    <div class="stat-item"><span class="label">Features Extracted:</span> 39 Statistical (e.g., IAT Mean, Flow Duration)</div>
+                    <div class="stat-item"><span class="label">Supported Classes:</span> Benign, DoS, DDoS, PortScan, Brute-Force, Web Attack, Bot</div>
+                    <div class="stat-item"><span class="label">Active Confidence Gate:</span> &ge; 50% Confidence to trigger Alert</div>
+                    <div class="stat-item"><span class="label">Port Filtering:</span> Ignored traffic on Port 5000 (UI)</div>
+                    <div class="stat-item"><span class="label">System Status:</span> <span style="color: var(--ok); font-weight: bold;">Monitoring Active</span></div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Modal for Flow Details -->
+    <div id="flow-modal" class="rtids-modal">
+        <div class="rtids-modal-content">
+            <div class="rtids-modal-header">
+                <h2 id="modal-flow-id">Flow Details</h2>
+                <span class="rtids-modal-close" id="modal-close">&times;</span>
+            </div>
+            <div class="rtids-modal-body" id="modal-features-container">
+                <table class="rtids-feature-table" id="modal-feature-table">
+                    <thead>
+                        <tr><th>Feature</th><th>Value</th><th>Feature</th><th>Value</th></tr>
+                    </thead>
+                    <tbody>
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<noscript>
+    <p style="padding:1rem;">Enable JavaScript for live updates.</p>
+</noscript>
+</body>
+</html>

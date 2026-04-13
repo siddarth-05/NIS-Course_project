@@ -1,0 +1,25 @@
+# Virtual environments
+venv/
+venv310/
+
+# Python cache / build artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+
+# IDE / OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Generated logs / local outputs
+input_logs.csv
+output_logs.csv
+
+# Optional local reports / temporary exports
+*.tmp
+*.log
+
+# Large backup model artifacts that should not be versioned
+models/*.bak
